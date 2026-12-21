@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import './Hoodie3D.css'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Center, PresentationControls, useGLTF } from '@react-three/drei'
 import { Color, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js'
@@ -18,6 +18,27 @@ const COLOR_GAIN = 1.1 // بيعوّض إن التكستشر والإضاءة ب
 const LIGHT = 1 // زوّده لو غامق، قلّله لو محروق
 const BACKGROUND =
   'linear-gradient(180deg, #8ed1e8 0%, #a9dbea 48%, #dcecf0 100%)'
+
+// زاوية رؤية الكاميرا حسب عرض الشاشة (أكبر = الهودي أصغر)
+const getFov = (width) => {
+    if (width <= 390) return 42
+    if (width <= 767) return 40
+    if (width <= 1199) return 37
+    return 35
+}
+
+// Fiber مبيطبّقش تغيير `camera` بعد إنشاء الـ Canvas، فبنحدّث الكاميرا الموجودة بنفسنا
+function CameraFov({ fov }) {
+    const get = useThree((state) => state.get)
+
+    useLayoutEffect(() => {
+        const { camera } = get()
+        camera.fov = fov
+        camera.updateProjectionMatrix()
+    }, [get, fov])
+
+    return null
+}
 
 function HoodieModel({ look }) {
     const { scene, materials } = useGLTF(MODEL_URL)
@@ -85,25 +106,10 @@ function HoodieModel({ look }) {
 export default function Hoodie3D() {
     const [look, setLook] = useState(COLORS[0])
 
-    const [fov, setFov] = useState(() => {
-    if (window.innerWidth <= 390) return 65
-    if (window.innerWidth <= 767) return 55
-    if (window.innerWidth <= 1199) return 45
-    return 35
-    })
+    const [fov, setFov] = useState(() => getFov(window.innerWidth))
 
     useEffect(() => {
-        const handleResize = () => {
-            if (window.innerWidth <= 390) {
-                setFov(42)
-            } else if (window.innerWidth <= 767) {
-                setFov(40)
-            } else if (window.innerWidth <= 1199) {
-                setFov(37)
-            } else {
-                setFov(35)
-            }
-        }
+        const handleResize = () => setFov(getFov(window.innerWidth))
 
         window.addEventListener('resize', handleResize)
 
@@ -114,7 +120,7 @@ export default function Hoodie3D() {
 
     return (
         <div
-            className="relative w-full h-screen overflow-hidden"
+            className="hoodie3d relative w-full h-screen overflow-hidden"
             style={{ background: BACKGROUND }}
         >
             {/* ================= SKY BACKGROUND ================= */}
@@ -273,7 +279,8 @@ export default function Hoodie3D() {
 
             <div className="absolute inset-0 z-10">
 
-            <Canvas key={fov} flat camera={{ position: [0, 0, 10], fov }} dpr={[1, 1.5]}>
+            <Canvas flat camera={{ position: [0, 0, 10], fov }} dpr={[1, 1.5]}>
+                <CameraFov fov={fov} />
                 <hemisphereLight intensity={0.8 * LIGHT} />
                 <directionalLight position={[80, 5, 7]} intensity={2.4 * LIGHT} />
                 <directionalLight position={[-6, 2, 6]} intensity={0.9 * LIGHT} />
