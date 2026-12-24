@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import Navbar from "./components/Navbar/Navbar";
 import Hero from "./components/Hero/Hero";
 import FeaturedHoodies from "./components/FeaturedHoodies/FeaturedHoodies";
@@ -248,6 +249,8 @@ function App() {
       <Hoodie3D />
 
       <Footer />
+
+      <Analytics />
     </main>
   );
 }
